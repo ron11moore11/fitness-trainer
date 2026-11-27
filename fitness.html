@@ -3425,7 +3425,7 @@ function renderPayments() {
     const _mi = _allPay.filter(p=>p.date.startsWith(_ms)).reduce((s,p)=>s+(+p.amount||0),0);
     const _sess=load('sessions'),_plans=load('plans'),_pcs=load('punchCards'),_pays=load('payments');
     const _td = load('clients').reduce((sum,c)=>{
-      const sd=_sess.filter(s=>s.clientId===c.id&&s.type==='training'&&!s.punchCardId&&s.source!=='client'&&sessionHasPassed(s)).reduce((s,x)=>s+(+x.price||0),0);
+      const sd=_sess.filter(s=>s.clientId===c.id&&s.type==='training'&&!s.punchCardId&&s.source!=='client'&&sessionHasPassed(s)).reduce((s,x)=>s+sessionDebtAmount(x),0);
       const pd=_plans.filter(p=>p.clientId===c.id&&!p.isTemplate&&p.price).reduce((s,p)=>s+(+p.price||0),0);
       const pcd=_pcs.filter(pc=>pc.ownerClientId===c.id).reduce((s,pc)=>s+(+pc.price||0),0);
       const paid=_pays.filter(p=>p.clientId===c.id&&p.status==='paid').reduce((s,p)=>s+(+p.amount||0),0);
@@ -3524,7 +3524,7 @@ function renderPayTabSummary() {
 
   // Debts mode — per client total debt
   const debtRows = clients.map(c=>{
-    const sessDebt = load('sessions').filter(s=>s.clientId===c.id&&s.type==='training'&&!s.punchCardId&&s.source!=='client'&&sessionHasPassed(s)).reduce((s,sess)=>s+(+sess.price||0),0);
+    const sessDebt = load('sessions').filter(s=>s.clientId===c.id&&s.type==='training'&&!s.punchCardId&&s.source!=='client'&&sessionHasPassed(s)).reduce((s,sess)=>s+sessionDebtAmount(sess),0);
     const planDebt = plans.filter(p=>p.clientId===c.id&&!p.isTemplate&&p.price).reduce((s,p)=>s+(+p.price||0),0);
     const ownedCards = punchCards.filter(pc=>pc.ownerClientId===c.id);
     const pcDebt = ownedCards.reduce((s,pc)=>s+(+pc.price||0),0);
