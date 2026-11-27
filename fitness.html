@@ -1009,13 +1009,33 @@ function renderCpDetails(c) {
     <button class="btn btn-sm" style="margin-top:8px" onclick="closeClientProfile();openEditClient('${c.id}')">✏ עריכה</button>
   </div>`;
 
-  // --- 3 summary boxes ---
-  const pcRemaining = ownedCards.reduce((s,pc)=>{ const u=punchCardSessionsUsed(pc.id).length,b2=punchCardSessionsBooked(pc.id).length; return s+(pc.totalSessions-u-b2); },0);
-  const pcTotal = ownedCards.reduce((s,pc)=>s+pc.totalSessions,0);
+  // --- 5 summary boxes ---
+  // Punch card: show only the latest active card (has remaining punches), or the most recent if all are full
   const hasPc = ownedCards.length > 0;
+  let pcText = '';
+  if (hasPc) {
+    const cardsWithRemaining = ownedCards.map(pc => {
+      const u = punchCardSessionsUsed(pc.id).length, b2 = punchCardSessionsBooked(pc.id).length;
+      return { ...pc, used: u, booked: b2, remaining: pc.totalSessions - u - b2 };
+    }).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+    const activeCard = cardsWithRemaining.find(c => c.remaining > 0) || cardsWithRemaining[0];
+    pcText = `${activeCard.used}/${activeCard.totalSessions} נוצלו`;
+  }
   const pcBox = `<div class="card" style="flex:1;min-width:120px;text-align:center;${hasPc?'border-color:var(--accent2)':'opacity:.5'}">
     <div class="card-title">כרטיסייה</div>
-    ${hasPc?`<div style="color:var(--accent2);font-size:1.1rem;font-weight:700">${pcRemaining}/${pcTotal} נשאר</div>`:`<div style="color:var(--muted);font-size:.9rem">אין כרטיסייה</div>`}
+    ${hasPc?`<div style="color:var(--accent2);font-size:1.1rem;font-weight:700">${pcText}</div>`:`<div style="color:var(--muted);font-size:.9rem">אין כרטיסייה</div>`}
+  </div>`;
+  // Sessions completed & cancelled
+  const allClientSessions = load('sessions').filter(s=>s.clientId===c.id&&s.type==='training'&&s.source!=='client');
+  const completedCount = allClientSessions.filter(s=>s.status!=='cancelled'&&sessionHasPassed(s)).length;
+  const cancelledCount = allClientSessions.filter(s=>s.status==='cancelled').length;
+  const sessBox = `<div class="card" style="flex:1;min-width:120px;text-align:center">
+    <div class="card-title">אימונים שבוצעו</div>
+    <div style="color:var(--accent2);font-size:1.1rem;font-weight:700">${completedCount}</div>
+  </div>`;
+  const cancelBox = `<div class="card" style="flex:1;min-width:120px;text-align:center">
+    <div class="card-title">ביטולים</div>
+    <div style="color:${cancelledCount>0?'var(--accent)':'var(--muted)'};font-size:1.1rem;font-weight:700">${cancelledCount}</div>
   </div>`;
   const paidBox = `<div class="card" style="flex:1;min-width:120px;text-align:center">
     <div class="card-title">תשלום מצטבר</div>
@@ -1025,7 +1045,7 @@ function renderCpDetails(c) {
     <div class="card-title">חשבון</div>
     <div style="color:${balColor};font-size:1.1rem;font-weight:700">${balText}</div>
   </div>`;
-  const summary = `<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">${pcBox}${paidBox}${balBox}</div>`;
+  const summary = `<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">${pcBox}${sessBox}${cancelBox}${paidBox}${balBox}</div>`;
 
   // --- Payments history ---
   const sortedPays = [...allPayments].sort((a,b)=>a.date<b.date?1:-1);
